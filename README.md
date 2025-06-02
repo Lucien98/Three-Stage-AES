@@ -1,5 +1,5 @@
 # Three-Stage-AES
-This repository is forked from [Three-Stage-AES](Three-Stage-AES).
+This repository is forked from [Three-Stage-AES](https://github.com/vedadux/Three-Stage-AES), which corresponds to the TCHES 2025 paper [efficient and composable masked aes s-box designs using optimized inverters](https://tches.iacr.org/index.php/TCHES/article/view/11942)<sup><a href="#ref1">[1]</a></sup>.
 
 As the original repository lacked a README, we've added one here to help with documentation and usability.
 
@@ -21,18 +21,27 @@ stack install
 export PATH=$HOME/.local/bin:$PATH # add this line to ~/.bashrc and source it
 ```
 
-## Synthesis of the S-Box
+## Synthesis of the S-Boxes
 
-The data in the following tables are synthesized by:
+The area data in the following tables are synthesized by:
 
   - Yosys 0.33 (git sha1 2584903a060)
   - sv2v v0.0.13-2-g380c2b9
 
-### Three Stage S-Box
+### S-Boxes with a latency of three cycles
 
-**(3, NEW_DESIGN, HPC3)**
+There are three parameters to adapt the design.
 
-To get the area data for the three-stage aes S-Box in the paper [Efficient and Composable Masked AES S-Box Designs Using Optimized Inverters](https://tches.iacr.org/index.php/TCHES/article/view/11942), run 
+  - LATNECY: available options are 3 and 4.
+  - INVERTER_TYPE: available options are NEW_DESIGN and CANRIGHT_DESIGN.
+  - STAGE_TYPE: available options are HPC1 and HPC3.
+
+We use the notation (LATNECY, INVERTER_TYPE, STAGE_TYPE) to denote the feature of a design.
+
+**(3, NEW_DESIGN, HPC3)** 
+
+This design corresponds to the All-HPC3.1 design in Table 2 in <a href="#ref1">[1]</a>.
+
 ```bash
 make syn_masked_aes_sbox_fwd NUM_SHARES=2
 make syn_masked_aes_sbox_fwd NUM_SHARES=3
@@ -51,7 +60,7 @@ python get_stats.py syn/syn_masked_aes_sbox_fwd in_random
 
 **(3, NEW_DESIGN, HPC1)**
 
-The following design might replace some HPC3.1 with HPC in the 3-cycle latency design. 
+This design might replace some HPC3.1 with HPC1 in the 3-cycle latency design. 
 However, I am curious that why it has more randomness consumption.
 
 ```bash
@@ -70,9 +79,11 @@ python get_stats.py syn/syn_masked_aes_sbox_fwd in_random
 |   340   | 11313.7      |24709.7      |
 
 
-### Four Stage S-Box
+### S-Boxes with a latency of four cycles
 
 **(4, CANRIGHT_DESIGN, HPC1)**
+
+This design corresponds to the Canright HPC1-middle HPC1-back design in Table 2 in <a href="#ref1">[1]</a>.
 
 ```bash
 make syn_masked_aes_sbox_fwd LATENCY=4 INVERTER_TYPE=CANRIGHT_DESIGN STAGE_TYPE=HPC1 NUM_SHARES=2
@@ -89,8 +100,6 @@ python get_stats.py syn/syn_masked_aes_sbox_fwd in_random
 |   192   |  6557.7      |14122.5      |
 |   300   |  9834.0      |21654.0      |
 
-
-From the arguments of `make`, the following commands get the results corresponding to a masked AES S-Box using Canright's decomposition. However the synthesis results are most similar to the new $GF_2^8$ Inverter Mixed HPC1 and HPC3.1 (Section 3.1) in the paper, which uses Hadžić's decomposition.
 
 **(4, CANRIGHT_DESIGN, HPC3)**
 
@@ -113,6 +122,9 @@ Results:
 
 **(4, NEW_DESIGN, HPC1)**
 
+This design corresponds to the new $F_2^8$ Inverter Mixed HPC1 and HPC3.1 design in Table 2 in <a href="#ref1">[1]</a>.
+
+
 ```bash
 make syn_masked_aes_sbox_fwd LATENCY=4 INVERTER_TYPE=NEW_DESIGN STAGE_TYPE=HPC1 NUM_SHARES=2
 make syn_masked_aes_sbox_fwd LATENCY=4 INVERTER_TYPE=NEW_DESIGN STAGE_TYPE=HPC1 NUM_SHARES=3
@@ -130,3 +142,5 @@ Results:
 |   192   |  7123.0      |14687.8      |
 |   310   | 10897.0      |23111.0      |
 
+## Reference
+1. <p><a name = "ref1"></a>efficient and composable masked aes s-box designs using optimized inverters.https://tches.iacr.org/index.php/TCHES/article/view/11942</p>
