@@ -45,10 +45,13 @@ def get_row(prefix, d, rand_names):
         assert(found)
     area_ge = area / GE
     area_prng = bits * RANDOM_BIT_GE
-    print(f" {bits:3d} & {area_ge:7.1f} & {area_ge+area_prng:7.1f} \\\\")
+    # print(f" {bits:3d} & {area_ge:7.1f} & {area_ge+area_prng:7.1f} \\\\")
+    print(f"|{bits:6d}   |{area_ge:8.1f}      |{area_ge+area_prng:7.1f}      |")
 
 if __name__ == "__main__":
     if len(sys.argv) < 2:
         print(f"python3 {sys.argv[0]} PREFIX [RANDOM_NAMES...]")
+    print("| #random | area.wo (GE) | area.w (GE) |")
+    print("|---------|--------------|-------------|")
     for d in range(2, 6):
         get_row(sys.argv[1], d, sys.argv[2:])
