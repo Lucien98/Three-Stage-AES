@@ -1,0 +1,27 @@
+name: export-public-histories
+
+on:
+  push:
+    branches:
+      - agent/export-stdcells-20260809
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone full public histories as bare repositories
+        run: |
+          set -euxo pipefail
+          git clone --bare https://github.com/KULeuven-COSIC/TSM.git /tmp/TSM.git
+          git clone --bare https://github.com/Lucien98/Low-Latency-First-Order-AES.git /tmp/LLF.git
+          git clone --bare https://github.com/Lucien98/low_latency_aes_sbox.git /tmp/sbox.git
+          tar -czf /tmp/public-git-histories.tgz -C /tmp TSM.git LLF.git sbox.git
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-git-histories
+          path: /tmp/public-git-histories.tgz
+          retention-days: 1
