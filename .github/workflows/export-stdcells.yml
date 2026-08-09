@@ -1,0 +1,25 @@
+name: export-stdcells
+
+on:
+  push:
+    branches:
+      - agent/export-stdcells-20260809
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Verify liberty
+        run: |
+          sha256sum stdcells.lib
+          grep -m1 'library (' stdcells.lib
+      - name: Upload liberty
+        uses: actions/upload-artifact@v4
+        with:
+          name: stdcells-lib
+          path: stdcells.lib
+          retention-days: 1
