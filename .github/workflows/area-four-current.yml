@@ -1,0 +1,61 @@
+name: area-four-current
+
+on:
+  push:
+    branches:
+      - agent/export-stdcells-20260809
+
+permissions:
+  contents: read
+
+jobs:
+  synth:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch private RTL snapshots
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euxo pipefail
+          mkdir -p /tmp/src/lc /tmp/src/nc
+          curl -fL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            -o /tmp/lc.tgz 'https://api.github.com/repos/Lucien98/aes-cotg-rtl-lc/tarball/agent/area-rerun-20260809'
+          tar -xzf /tmp/lc.tgz -C /tmp/src/lc --strip-components=1
+          curl -fL -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
+            -o /tmp/nc.tgz 'https://api.github.com/repos/Lucien98/aes-cotg-rtl-nc/tarball/agent/hb25-358-rtl-target'
+          tar -xzf /tmp/nc.tgz -C /tmp/src/nc --strip-components=1
+      - name: Install OSS CAD Suite 2026-07-31
+        run: |
+          set -euxo pipefail
+          curl -fL --retry 3 -o /tmp/oss.tgz https://github.com/YosysHQ/oss-cad-suite-build/releases/download/2026-07-31/oss-cad-suite-linux-x64-20260731.tgz
+          tar -xzf /tmp/oss.tgz -C /tmp
+          echo /tmp/oss-cad-suite/bin >> "$GITHUB_PATH"
+      - name: Synthesize four targets
+        run: |
+          set -euxo pipefail
+          mkdir -p results
+          LIB="$GITHUB_WORKSPACE/stdcells.lib"
+          TCL="$GITHUB_WORKSPACE/synth.tcl"
+          export LIBERTY="$LIB"
+          cd /tmp/src/lc/implementations/20c/rtl
+          export IN_FILES="$(find . -maxdepth 1 -type f -name '*.v' -printf '%p ' | sort)" TOP_MODULE=aes_top_pipeline2 OUT_BASE="$GITHUB_WORKSPACE/results/20c"
+          yosys -c "$TCL" > "$GITHUB_WORKSPACE/results/20c.log" 2>&1
+          cd /tmp/src/lc/implementations/40c
+          export IN_FILES="$(find . -maxdepth 2 -type f -name '*.v' -printf '%p ' | sort)" TOP_MODULE=MSKaes_128bits_round_based_zor40 OUT_BASE="$GITHUB_WORKSPACE/results/40c"
+          yosys -c "$TCL" > "$GITHUB_WORKSPACE/results/40c.log" 2>&1
+          cd /tmp/src/lc/implementations/31c_284_target/rtl
+          export IN_FILES="$(find . -maxdepth 1 -type f -name '*.v' -printf '%p ' | sort)" TOP_MODULE=lc31_aes128_284_top_fips OUT_BASE="$GITHUB_WORKSPACE/results/31c"
+          yosys -c "$TCL" > "$GITHUB_WORKSPACE/results/31c.log" 2>&1
+          sed 's/yosys read_verilog -defer $file/yosys read_verilog -sv -defer $file/' "$TCL" > /tmp/synth_sv.tcl
+          cd /tmp/src/nc/rtl
+          export IN_FILES='./hb25_aes128_358_top.sv ./hb25_aes128_round_358.sv ./hb25_aes_linear.sv ./hb25_aes_sbox_3cycle_358.sv ./hb25_aes_sbox_3cycle_core.sv ./hb25_inv_3cycle_hpc32.sv ./hpc32_mul_2share.sv' TOP_MODULE=hb25_aes128_358_top OUT_BASE="$GITHUB_WORKSPACE/results/hb25"
+          yosys -c /tmp/synth_sv.tcl > "$GITHUB_WORKSPACE/results/hb25.log" 2>&1
+          grep -R 'Chip area for' results/*_stats.txt | tee results/areas.txt
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: four-current-area
+          path: results/
+          retention-days: 1
