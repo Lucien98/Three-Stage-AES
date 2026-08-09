@@ -1,0 +1,28 @@
+name: export-public-baselines
+
+on:
+  push:
+    branches:
+      - agent/export-stdcells-20260809
+
+permissions:
+  contents: read
+
+jobs:
+  export:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clone public baselines
+        run: |
+          set -euxo pipefail
+          git clone --depth 1 https://github.com/KULeuven-COSIC/TSM.git /tmp/TSM
+          git clone --depth 1 --branch main https://github.com/Lucien98/Low-Latency-First-Order-AES.git /tmp/LLF-main
+          git clone --depth 1 --branch twostage https://github.com/Lucien98/Low-Latency-First-Order-AES.git /tmp/LLF-twostage
+          rm -rf /tmp/TSM/.git /tmp/LLF-main/.git /tmp/LLF-twostage/.git
+          tar -czf /tmp/public-baselines.tgz -C /tmp TSM LLF-main LLF-twostage
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-baselines
+          path: /tmp/public-baselines.tgz
+          retention-days: 1
