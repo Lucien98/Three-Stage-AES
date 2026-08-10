@@ -3,7 +3,7 @@ name: Export stdcells.lib artifact
 on:
   push:
     branches:
-      - temp/export-stdcells-artifact-20260811
+      - main
     paths:
       - .github/workflows/export-stdcells-artifact.yml
   workflow_dispatch:
